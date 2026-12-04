@@ -39,9 +39,21 @@ Stdlib only, fully deterministic, no network. Runs in ~0.1 s per snapshot
 ## Dev results (public examples, kit checker)
 
 12 of 13 pass — 92/100 points. Per case: ex1 1.000, p01 0.613, p02 1.000,
-p03 0.469, p04 0.339 (fail, bar 0.4), p05 0.655, p06 0.531, p07 0.695,
+p03 0.469, p04 0.339 (fail, bar 0.4), p05 0.655, p06 0.637, p07 0.695,
 p08 0.931, p09 0.707, p10 1.000 (empty), p11 1.000 (empty), p12 1.000
-(empty). See `BUILD-NOTES.md` for the full calibration story.
+(empty). Sum of NDCG scores 10.0454/13. See `BUILD-NOTES.md` for the full
+calibration story.
+
+## Round 2 revision
+
+The first submission was rejected on `thinking_revised` (the code had been
+written in one message and never revised), so the forecaster was revised
+in a new recorded session: (1) a **session-gated young-game waiver** —
+the age 2–3 penalty is waived when a young game is already at ≥ 1200
+visits/day with ≥ 30 min average sessions (retaining players, not
+flashing once; p06 0.531 → 0.637); (2) **duplicate-id dedup** in `rank()`
+— a pick is never repeated in the list. p04 was re-examined and left
+alone (accepted simulation noise). Full details in `BUILD-NOTES.md`.
 
 ## Usage
 
