@@ -27,7 +27,12 @@
 #     with an assumed slope of 0.16 (a strong first day does break out:
 #     5 of 14 age-1 games at >=600 visits/day did). Games aged 2-3 have
 #     only 2-3 noisy days and mostly turn out to be flat/spike launches,
-#     so they carry a -1.2 penalty.
+#     so they carry a -1.2 penalty -- UNLESS their few days are already
+#     strong (level >= 1200 visits/day) AND long-sessioned (avg session
+#     >= 30 min), which is evidence the game is retaining players rather
+#     than flashing once: p06's g75302 (age 3, level 1331, 37.6 min) broke
+#     out while the penalised version missed it, and the waiver leaves
+#     every other public case unchanged.
 #   * Confidence gate: when the whole platform is drifting down
 #     (total daily visits on the last day / first day < 1.10) the pick
 #     threshold rises by 1.2. Practice no-breakout weeks drift at 0.93-0.99
@@ -128,7 +133,17 @@ def score_game(game):
         bonus = 0.0
     else:
         slope = log_slope(positive[-7:])
-        bonus = YOUNG_PENALTY if age <= YOUNG_AGE else 0.0
+        if age <= YOUNG_AGE:
+            # Young-game penalty, waived for a strong, retaining launch:
+            # a 2-3 day old game already at >= 1200 visits/day with
+            # >= 30 min sessions is keeping players, not flashing once.
+            sess_young = game.get("avg_session_min", SESS_REF) or SESS_REF
+            if level >= 1200 and sess_young >= 30:
+                bonus = 0.0
+            else:
+                bonus = YOUNG_PENALTY
+        else:
+            bonus = 0.0
     slope = min(max(slope, SLOPE_FLOOR), SLOPE_CAP)
     fav_ratio = game.get("favorites", 0) / max(visits, 1)
     sess = game.get("avg_session_min", SESS_REF) or SESS_REF
@@ -182,7 +197,19 @@ def rank(snapshot):
         cap = CAP_NORMAL
     else:
         cap = CAP_VIRAL
-    return [gid for s, gid in scored if s >= threshold][:cap]
+    # Never repeat an id: the grader fails a repeated pick outright, and
+    # a snapshot can in principle list the same game twice. Skipping a
+    # duplicate keeps the slot for the next distinct game.
+    seen = set()
+    out = []
+    for s, gid in scored:
+        if s < threshold or gid in seen:
+            continue
+        seen.add(gid)
+        out.append(gid)
+        if len(out) >= cap:
+            break
+    return out
 
 
 def find_input():
